@@ -24,6 +24,10 @@ public class TimeSeries {
 	public ArrayList<TimePoint> getTimeseries() {
 	  return timeseries;
 	}
+
+	public TimePoint get(int index) {
+		return this.timeseries.get(index);
+	}
   
 	public void setTimeseries(ArrayList<TimePoint> timeseries) {
 	  this.timeseries = timeseries;

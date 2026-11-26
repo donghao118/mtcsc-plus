@@ -7,12 +7,14 @@ import java.util.ArrayList;
 // import org.apache.commons.math3.distribution.BinomialDistribution;
 
 
-public class MTCSC_2 {
+public class MTCSC_2 extends MTCSC_Adactive_speed_base{
 
   private TimeSeries2 timeseries;
   private TimePoint2 kp;
   private int T;       // the window size
   private double SMAX;  // maximum speed
+  private LinearModel predictor;
+  private String method;
   // ArrayList<Double> SpeedList; // speed windows
   // ArrayList<Double> SortedSpeedList; // speed windows
   // int Index = 95; // speed rate
@@ -31,12 +33,37 @@ public class MTCSC_2 {
     // setIndex(drate);
   }
 
+  public MTCSC_2(TimeSeries2 timeseries, double sMax, int t, String path) {
+    setTimeSeries(timeseries);
+    setSMAX(sMax);
+    setT(t);
+    setMethod(path);
+  }
+
+  public void setMethod(String path) {
+    try {
+      this.predictor = LinearModel.load(path);
+      if (this.predictor.getInputDim() != 2) {
+        throw new IllegalArgumentException(
+            "Model inputDim " + this.predictor.getInputDim() + " does not match 2D series");
+      }
+      this.method = this.predictor.getModelName();
+    } catch (Exception e) {
+      throw new IllegalStateException("Failed to load model: " + path, e);
+    }
+  }
+
   public void setTimeSeries(TimeSeries2 timeSeries) {
     this.timeseries = timeSeries;
   }
 
   public void setT(int t) {
     this.T = t;
+  }
+
+  @Override 
+  public double getSMAX() {
+    return this.SMAX;
   }
 
   public void setSMAX(double SMAX) {
@@ -104,6 +131,7 @@ public class MTCSC_2 {
 
     TimeSeries2 tempSeries = new TimeSeries2();
     ArrayList<TimePoint2> tempList;
+    ArrayList<TimePoint2> predictWindow = new ArrayList<TimePoint2>();
 
     int readIndex = 1; // the point should be read in
 
@@ -150,9 +178,19 @@ public class MTCSC_2 {
             prePoint = kp;
 
           }
-          local(tempSeries, prePoint);
+          if (this.predictor != null && LinearModel.verify_model_name(this.method)
+              && this.predictor.getWindowK() == predictWindow.size()) {
+            local_predict(tempSeries, prePoint, predictWindow);
+          } else {
+            local(tempSeries, prePoint);
+          }
           prePoint = kp;
           preEnd = curEnd;
+          predictWindow.add(prePoint);
+          while (this.predictor != null && LinearModel.verify_model_name(this.method)
+              && predictWindow.size() > this.predictor.getWindowK()) {
+            predictWindow.remove(0);
+          }
 
           // remove the keyPoint
           tempSeries.getTimeseries().remove(0);
@@ -221,6 +259,11 @@ public class MTCSC_2 {
    * @param prePoint the former modified point
    */
   private void local(TimeSeries2 timeSeries, TimePoint2 prePoint) {
+    ArrayList<TimePoint2> nullArrayList = new ArrayList<TimePoint2>();
+    this.local_predict(timeSeries, prePoint, nullArrayList);
+  }
+
+  private void local_predict(TimeSeries2 timeSeries, TimePoint2 prePoint, ArrayList<TimePoint2> prePoints) {
     ArrayList<TimePoint2> tempList = timeSeries.getTimeseries();
     
     // get bound
@@ -343,7 +386,17 @@ public class MTCSC_2 {
       // double pre_next_dis = calculateDistance(maxPoint, prePoint);
       double pre_next_dis = this.SMAX * (maxTime-preTime);
       // double pre_kp_dis = calculateDistance(kp, prePoint);
-      if(pre_next_dis > pre_dis){
+      double[] predictVal = null;
+      if (prePoints.size() > 0) {
+        try {
+          predictVal = this.predict(prePoints);
+        } catch (Exception e) {
+          throw new IllegalStateException("Failed to predict with model: " + this.method, e);
+        }
+      }
+      if (predictVal != null && judgeModify(preVal, maxVal, predictVal, preTime, maxTime, kpTime)) {
+        xy_modify = predictVal;
+      } else if(pre_next_dis > pre_dis){
         xy_modify[0] = (maxVal[0] - preVal[0]) * (pre_dis / pre_next_dis) + preVal[0];
         xy_modify[1] = (maxVal[1] - preVal[1]) * (pre_dis / pre_next_dis) + preVal[1];
  
@@ -373,5 +426,16 @@ public class MTCSC_2 {
     // kpVal = kp.getModify();
     // judge = judgeModify(preVal, maxVal, kpVal, preTime, maxTime, kpTime);
     // double a = 0;
+  }
+
+  private double[] predict(ArrayList<TimePoint2> prePoints) throws Exception {
+    if (!LinearModel.verify_model_name(this.method)) {
+      throw new IllegalStateException("Unsupported model: " + this.method);
+    }
+    ArrayList<double[]> inputs = new ArrayList<double[]>();
+    for (TimePoint2 timePoint : prePoints) {
+      inputs.add(timePoint.getOrgval());
+    }
+    return this.predictor.predict(inputs);
   }
 }

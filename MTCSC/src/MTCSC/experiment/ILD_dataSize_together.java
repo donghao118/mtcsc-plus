@@ -32,6 +32,7 @@ public class ILD_dataSize_together {
         double[][] totalCOST = new double[9][methodNum];
         double[][] totalNUM = new double[9][methodNum];
         double[][] totalTIME = new double[9][methodNum];
+        double[][] totalF1 = new double[9][methodNum];
         // Normalization or not
         boolean isNormalize = false;
         // boolean isNormalize = true;
@@ -88,6 +89,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][0] += cost_twoPlus;
                 totalNUM[i][0] += num_twoPlus;
                 totalTIME[i][0] = totalTIME[i][0] + time200-time100;
+                totalF1[i][0] += assist.calcF1(resultSeries_twoPlus);
 
                 // MTCSC-Uni
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -115,6 +117,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][1] += cost_My1;
                 totalNUM[i][1] += num_My1;
                 totalTIME[i][1] = totalTIME[i][1] +time_my22-time_my11+time_my2-time_my1;
+                totalF1[i][1] += assist.calcF1(resultSeries_my1_1, resultSeries_my1_2);
 
                 // RCSWS
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -135,6 +138,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][7] += cost_rcsws;
                 totalNUM[i][7] += num_rcsws;
                 totalTIME[i][7] = totalTIME[i][7] + time_rcsws2-time_rcsws1;
+                totalF1[i][7] += assist.calcF1(resultSeries_rcsws);
             
                 // Screen
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -163,6 +167,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][2] += cost_12;
                 totalNUM[i][2] += num_1;
                 totalTIME[i][2] = totalTIME[i][2] + time6-time5+time4-time3;
+                totalF1[i][2] += assist.calcF1(resultSeries_1, resultSeries_2);
                 
                 // SpeedAcc
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -191,6 +196,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][3] += cost_SpeedAcc;
                 totalNUM[i][3] += num_SpeedAcc;
                 totalTIME[i][3] = totalTIME[i][3] + time_SpeedAcc4-time_SpeedAcc3+time_SpeedAcc2-time_SpeedAcc1;
+                totalF1[i][3] += assist.calcF1(resultSeries_LocalSpeedAcc_1, resultSeries_LocalSpeedAcc_2);
 
                 // Lsgreedy_1
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -218,6 +224,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][4] += cost_lsgreedy;
                 totalNUM[i][4] += num_lsgreedy;
                 totalTIME[i][4] = totalTIME[i][4] + time666-time555+time444-time333;
+                totalF1[i][4] += assist.calcF1(resultSeries_lsgreedy_1, resultSeries_lsgreedy_2);
 
                 //expsmooth
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -245,6 +252,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][5] += cost_expsmooth;
                 totalNUM[i][5] += num_expsmooth;
                 totalTIME[i][5] = totalTIME[i][5] + time20-time19+time18-time17;
+                totalF1[i][5] += assist.calcF1(resultSeries_5, resultSeries_6);
 
                 // HTD
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
@@ -272,6 +280,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][6] += cost_HTD;
                 totalNUM[i][6] += num_HTD;
                 totalTIME[i][6] = totalTIME[i][6] + time_HTD2-time_HTD1+time_HTD4-time_HTD3;
+                totalF1[i][6] += assist.calcF1(resultSeries_HTD_1, resultSeries_HTD_2);
             }
             totalDirtyRMS /= expTime;
             System.out.println("Dirty RMS error is " + totalDirtyRMS);
@@ -280,6 +289,7 @@ public class ILD_dataSize_together {
                 totalCOST[i][j] /= expTime;
                 totalNUM[i][j] /= expTime;
                 totalTIME[i][j] /= expTime;
+                totalF1[i][j] /= expTime;
             }
         }
         String[] name = new String[]{" ","MTCSC","MTCSC-Uni","SCREEN","SpeedAcc","LsGreedy","EWMA","HTD","RCSWS"};
@@ -292,6 +302,8 @@ public class ILD_dataSize_together {
             assist.writeCSV(writefilename, name, totalSize ,totalNUM);
             writefilename = "result/Two/TemHum/dataSize/together/TIME_nor.csv";
             assist.writeCSV(writefilename, name, totalSize ,totalTIME);
+            writefilename = "result/Two/TemHum/dataSize/together/F1_nor.csv";
+            assist.writeCSV(writefilename, name, totalSize ,totalF1);
         }
         else{
             String writefilename = "result/Two/TemHum/dataSize/together/RMS.csv";
@@ -302,6 +314,8 @@ public class ILD_dataSize_together {
             assist.writeCSV(writefilename, name, totalSize ,totalNUM);
             writefilename = "result/Two/TemHum/dataSize/together/TIME.csv";
             assist.writeCSV(writefilename, name, totalSize ,totalTIME);
+            writefilename = "result/Two/TemHum/dataSize/together/F1.csv";
+            assist.writeCSV(writefilename, name, totalSize ,totalF1);
         }
     }
 }

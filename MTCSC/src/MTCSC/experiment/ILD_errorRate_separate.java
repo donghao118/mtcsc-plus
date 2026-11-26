@@ -21,23 +21,24 @@ public class ILD_errorRate_separate {
         int T1 = 10;
         int T2 = 100;
 
-        double sMax_1=0.200001;
-        double sMin_1=-0.200001;
-        double sMax_2=0.200001;
-        double sMin_2=-0.200001;
-        double S=0.28285;
+        double sMax_1 = 0.200001;
+        double sMin_1 = -0.200001;
+        double sMax_2 = 0.200001;
+        double sMin_2 = -0.200001;
+        double S = 0.28285;
         int methodNum = 8;
         double[] totalDrate = new double[10];
         double[][] totalRMS = new double[10][methodNum];
         double[][] totalCOST = new double[10][methodNum];
         double[][] totalNUM = new double[10][methodNum];
         double[][] totalTIME = new double[10][methodNum];
+        double[][] totalF1 = new double[10][methodNum];
         // Normalization or not
         boolean isNormalize = false;
         // boolean isNormalize = true;
-        for(int i=0; i<10; i++){
+        for (int i = 0; i < 10; i++) {
             int seed = 1;
-            double drate= 0.05+0.025*i;
+            double drate = 0.05 + 0.025 * i;
             DecimalFormat df = new DecimalFormat("#.000");
             drate = Double.parseDouble(df.format(drate));
             double totalDirtyRMS = 0;
@@ -45,9 +46,9 @@ public class ILD_errorRate_separate {
             System.out.println("Dirty rate is " + drate);
             int expTime = 10;
             int size = 5000;
-            
-            for (int j = 0; j < expTime; j++,seed++) {
-                if(isNormalize){
+
+            for (int j = 0; j < expTime; j++, seed++) {
+                if (isNormalize) {
                     TimeSeries2 speedSeries = assist.readData2_size(inputFileName, ",", size);
                     assist.normalize(speedSeries);
                     TimeSeries speedSeries_1 = assist.getXY(speedSeries, 0);
@@ -56,15 +57,17 @@ public class ILD_errorRate_separate {
                     double rate = 1.0;
                     S = assist.getSpeed2(speedSeries, rate);
                     speed = assist.getSpeed(speedSeries_1, rate);
-                    sMin_1 = speed[0]; sMax_1 = speed[1];
+                    sMin_1 = speed[0];
+                    sMax_1 = speed[1];
                     speed = assist.getSpeed(speedSeries_2, rate);
-                    sMin_2 = speed[0]; sMax_2 = speed[1];
+                    sMin_2 = speed[0];
+                    sMax_2 = speed[1];
                 }
 
                 // clean
                 TimeSeries2 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 TimeSeries2 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 double rmsDirty_two = assist.RMS2(dirtySeries);
@@ -73,11 +76,11 @@ public class ILD_errorRate_separate {
                 // MTCSC-C
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 // double rmsDirty_twoPlus = assist.RMS2(dirtySeries);
-                
+
                 MTCSC_2 tp = new MTCSC_2(dirtySeries, S, T2);
                 long time100 = System.currentTimeMillis();
                 TimeSeries2 resultSeries_twoPlus = tp.mainScreen();
@@ -88,13 +91,14 @@ public class ILD_errorRate_separate {
                 totalRMS[i][0] += rms_twoPlus;
                 totalCOST[i][0] += cost_twoPlus;
                 totalNUM[i][0] += num_twoPlus;
-                totalTIME[i][0] = totalTIME[i][0] + time200-time100;
+                totalTIME[i][0] = totalTIME[i][0] + time200 - time100;
+                totalF1[i][0] += assist.calcF1(resultSeries_twoPlus);
 
                 // two-plus-ds
                 // cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 // dirtySeries = assist.addNoiseGPS_maxmin_separate(cleanSeries, drate, seed);
                 // if(isNormalize){
-                //     assist.normalize(dirtySeries);
+                // assist.normalize(dirtySeries);
                 // }
                 // double rmsDirty_twoPlusDS = assist.RMS2(dirtySeries);
                 // My2_plus_ds tpDS = new My2_plus_ds(dirtySeries, S, T2, drate, 1.0, 200);
@@ -112,7 +116,7 @@ public class ILD_errorRate_separate {
                 // MTCSC-Uni
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_together(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 TimeSeries dirtySeries_1 = assist.getXY(dirtySeries, 0);
@@ -134,12 +138,13 @@ public class ILD_errorRate_separate {
                 totalRMS[i][1] += rms_My1;
                 totalCOST[i][1] += cost_My1;
                 totalNUM[i][1] += num_My1;
-                totalTIME[i][1] = totalTIME[i][1] +time_my22-time_my11+time_my2-time_my1;
+                totalTIME[i][1] = totalTIME[i][1] + time_my22 - time_my11 + time_my2 - time_my1;
+                totalF1[i][1] += assist.calcF1(resultSeries_my1_1, resultSeries_my1_2);
 
                 // RCSWS
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 // double rmsDirty_rcsws = assist.RMS2(dirtySeries);
@@ -154,12 +159,13 @@ public class ILD_errorRate_separate {
                 totalRMS[i][7] += rms_rcsws;
                 totalCOST[i][7] += cost_rcsws;
                 totalNUM[i][7] += num_rcsws;
-                totalTIME[i][7] = totalTIME[i][7] + time_rcsws2-time_rcsws1;
-            
+                totalTIME[i][7] = totalTIME[i][7] + time_rcsws2 - time_rcsws1;
+                totalF1[i][7] += assist.calcF1(resultSeries_rcsws);
+
                 // Screen
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 dirtySeries_1 = assist.getXY(dirtySeries, 0);
@@ -182,12 +188,13 @@ public class ILD_errorRate_separate {
                 totalRMS[i][2] += rms_12;
                 totalCOST[i][2] += cost_12;
                 totalNUM[i][2] += num_1;
-                totalTIME[i][2] = totalTIME[i][2] + time6-time5+time4-time3;
-                
+                totalTIME[i][2] = totalTIME[i][2] + time6 - time5 + time4 - time3;
+                totalF1[i][2] += assist.calcF1(resultSeries_1, resultSeries_2);
+
                 // SpeedAcc
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 dirtySeries_1 = assist.getXY(dirtySeries, 0);
@@ -210,12 +217,13 @@ public class ILD_errorRate_separate {
                 totalRMS[i][3] += rms_SpeedAcc;
                 totalCOST[i][3] += cost_SpeedAcc;
                 totalNUM[i][3] += num_SpeedAcc;
-                totalTIME[i][3] = totalTIME[i][3] + time_SpeedAcc4-time_SpeedAcc3+time_SpeedAcc2-time_SpeedAcc1;
+                totalTIME[i][3] = totalTIME[i][3] + time_SpeedAcc4 - time_SpeedAcc3 + time_SpeedAcc2 - time_SpeedAcc1;
+                totalF1[i][3] += assist.calcF1(resultSeries_LocalSpeedAcc_1, resultSeries_LocalSpeedAcc_2);
 
                 // Lsgreedy_1
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 dirtySeries_1 = assist.getXY(dirtySeries, 0);
@@ -237,12 +245,13 @@ public class ILD_errorRate_separate {
                 totalRMS[i][4] += rms_lsgreedy;
                 totalCOST[i][4] += cost_lsgreedy;
                 totalNUM[i][4] += num_lsgreedy;
-                totalTIME[i][4] = totalTIME[i][4] + time666-time555+time444-time333;
+                totalTIME[i][4] = totalTIME[i][4] + time666 - time555 + time444 - time333;
+                totalF1[i][4] += assist.calcF1(resultSeries_lsgreedy_1, resultSeries_lsgreedy_2);
 
-                //expsmooth
+                // expsmooth
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 dirtySeries_1 = assist.getXY(dirtySeries, 0);
@@ -264,12 +273,13 @@ public class ILD_errorRate_separate {
                 totalRMS[i][5] += rms_expsmooth;
                 totalCOST[i][5] += cost_expsmooth;
                 totalNUM[i][5] += num_expsmooth;
-                totalTIME[i][5] = totalTIME[i][5] + time20-time19+time18-time17;
+                totalTIME[i][5] = totalTIME[i][5] + time20 - time19 + time18 - time17;
+                totalF1[i][5] += assist.calcF1(resultSeries_5, resultSeries_6);
 
                 // HTD-Cleaning
                 cleanSeries = assist.readData2_size(inputFileName, ",", size);
                 dirtySeries = assist.addNoise2_maxmin_separate(cleanSeries, drate, seed);
-                if(isNormalize){
+                if (isNormalize) {
                     assist.normalize(dirtySeries);
                 }
                 dirtySeries_1 = assist.getXY(dirtySeries, 0);
@@ -291,110 +301,117 @@ public class ILD_errorRate_separate {
                 totalRMS[i][6] += rms_HTD;
                 totalCOST[i][6] += cost_HTD;
                 totalNUM[i][6] += num_HTD;
-                totalTIME[i][6] = totalTIME[i][6] + time_HTD2-time_HTD1+time_HTD4-time_HTD3;
+                totalTIME[i][6] = totalTIME[i][6] + time_HTD2 - time_HTD1 + time_HTD4 - time_HTD3;
+                totalF1[i][6] += assist.calcF1(resultSeries_HTD_1, resultSeries_HTD_2);
 
                 // System.out.println("error rate is :" + drate);
                 // global
-                // System.out.println("    global:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_12);
-                // System.out.println("        Repair RMS error is " + rms_34);
-                // System.out.println("        Cost is " + cost_34);
-                // System.out.println("        Accuracy is " + accuracy_2);
-                // System.out.println("        Time is " + (time8-time7+time10-time9));
+                // System.out.println(" global:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_12);
+                // System.out.println(" Repair RMS error is " + rms_34);
+                // System.out.println(" Cost is " + cost_34);
+                // System.out.println(" Accuracy is " + accuracy_2);
+                // System.out.println(" Time is " + (time8-time7+time10-time9));
 
                 // two-dimensional
-                // System.out.println("    two-dimensional:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_two);
-                // System.out.println("        Repair RMS error is " + rms_two);
-                // System.out.println("        Cost is " + cost_two);
-                // System.out.println("        Time is " + (time2-time1));
-                // System.out.println("        The number of modified points is " + num_two);
+                // System.out.println(" two-dimensional:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_two);
+                // System.out.println(" Repair RMS error is " + rms_two);
+                // System.out.println(" Cost is " + cost_two);
+                // System.out.println(" Time is " + (time2-time1));
+                // System.out.println(" The number of modified points is " + num_two);
 
                 // // two-plus
-                // System.out.println("    two-plus:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_twoPlus);
-                // System.out.println("        Repair RMS error is " + rms_twoPlus);
-                // System.out.println("        Cost is " + cost_twoPlus);
-                // System.out.println("        Time is " + (time200-time100));
-                // System.out.println("        The number of modified points is " + num_twoPlus);
+                // System.out.println(" two-plus:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_twoPlus);
+                // System.out.println(" Repair RMS error is " + rms_twoPlus);
+                // System.out.println(" Cost is " + cost_twoPlus);
+                // System.out.println(" Time is " + (time200-time100));
+                // System.out.println(" The number of modified points is " + num_twoPlus);
 
                 // // two-plus-DS
-                // System.out.println("    two-plus-ds:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_twoPlusDS);
-                // System.out.println("        Repair RMS error is " + rms_twoPlusDS);
-                // System.out.println("        Cost is " + cost_twoPlusDS);
-                // System.out.println("        Time is " + (time_twoPlusDS2-time_twoPlusDS1));
-                // System.out.println("        The number of modified points is " + num_twoPlusDS);
+                // System.out.println(" two-plus-ds:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_twoPlusDS);
+                // System.out.println(" Repair RMS error is " + rms_twoPlusDS);
+                // System.out.println(" Cost is " + cost_twoPlusDS);
+                // System.out.println(" Time is " + (time_twoPlusDS2-time_twoPlusDS1));
+                // System.out.println(" The number of modified points is " + num_twoPlusDS);
 
                 // // RCSWS
-                // System.out.println("    RCSWS:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_rcsws);
-                // System.out.println("        Repair RMS error is " + rms_rcsws);
-                // System.out.println("        Cost is " + cost_rcsws);
-                // System.out.println("        Accuracy is " + accuracy_rcsws);
-                // System.out.println("        The number of modified points is " + num_rcsws);
+                // System.out.println(" RCSWS:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_rcsws);
+                // System.out.println(" Repair RMS error is " + rms_rcsws);
+                // System.out.println(" Cost is " + cost_rcsws);
+                // System.out.println(" Accuracy is " + accuracy_rcsws);
+                // System.out.println(" The number of modified points is " + num_rcsws);
 
                 // // SCREEN
-                // System.out.println("    SCREEN:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_12);
-                // System.out.println("        Repair RMS error is " + rms_12);
-                // System.out.println("        Cost is " + cost_12);
-                // System.out.println("        Time is " + (time4-time3+time6-time5));
-                // System.out.println("        The number of modified points is " + num_1);
+                // System.out.println(" SCREEN:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_12);
+                // System.out.println(" Repair RMS error is " + rms_12);
+                // System.out.println(" Cost is " + cost_12);
+                // System.out.println(" Time is " + (time4-time3+time6-time5));
+                // System.out.println(" The number of modified points is " + num_1);
 
                 // // SpeedAcc
-                // System.out.println("    SpeedAcc:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_SpeedAcc);
-                // System.out.println("        Repair RMS error is " + rms_SpeedAcc);
-                // System.out.println("        Cost is " + cost_SpeedAcc);
-                // System.out.println("        Time is " + (time_SpeedAcc4-time_SpeedAcc3+time_SpeedAcc2-time_SpeedAcc1));
-                // System.out.println("        The number of modified points is " + num_SpeedAcc);
+                // System.out.println(" SpeedAcc:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_SpeedAcc);
+                // System.out.println(" Repair RMS error is " + rms_SpeedAcc);
+                // System.out.println(" Cost is " + cost_SpeedAcc);
+                // System.out.println(" Time is " +
+                // (time_SpeedAcc4-time_SpeedAcc3+time_SpeedAcc2-time_SpeedAcc1));
+                // System.out.println(" The number of modified points is " + num_SpeedAcc);
 
                 // // Lsgreedy
-                // System.out.println("    Lsgreedy:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_lsgreedy);
-                // System.out.println("        Repair RMS error is " + rms_lsgreedy);
-                // System.out.println("        Cost is " + cost_lsgreedy);
-                // System.out.println("        Time is " + (time444-time333+time666-time555));
-                // System.out.println("        The number of modified points is " + num_lsgreedy);
+                // System.out.println(" Lsgreedy:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_lsgreedy);
+                // System.out.println(" Repair RMS error is " + rms_lsgreedy);
+                // System.out.println(" Cost is " + cost_lsgreedy);
+                // System.out.println(" Time is " + (time444-time333+time666-time555));
+                // System.out.println(" The number of modified points is " + num_lsgreedy);
 
                 // //expsmooth
-                // System.out.println("    ExpSmooth:");
-                // System.out.println("        Dirty RMS error is " + rmsDirty_expsmooth);
-                // System.out.println("        Repair RMS error is " + rms_expsmooth);
-                // System.out.println("        Cost is " + cost_expsmooth);
-                // System.out.println("        Time is " + (time18-time17+time20-time19));
-                // System.out.println("        The number of modified points is " + num_expsmooth);
+                // System.out.println(" ExpSmooth:");
+                // System.out.println(" Dirty RMS error is " + rmsDirty_expsmooth);
+                // System.out.println(" Repair RMS error is " + rms_expsmooth);
+                // System.out.println(" Cost is " + cost_expsmooth);
+                // System.out.println(" Time is " + (time18-time17+time20-time19));
+                // System.out.println(" The number of modified points is " + num_expsmooth);
             }
             totalDirtyRMS /= expTime;
             System.out.println("Dirty RMS error is " + totalDirtyRMS);
-            for(int j=0; j<methodNum; j++){
+            for (int j = 0; j < methodNum; j++) {
                 totalRMS[i][j] /= expTime;
                 totalCOST[i][j] /= expTime;
                 totalNUM[i][j] /= expTime;
                 totalTIME[i][j] /= expTime;
+                totalF1[i][j] /= expTime;
             }
         }
-        String[] name = new String[]{" ", "MTCSC","MTCSC-Uni","SCREEN","SpeedAcc","LsGreedy","EWMA","HTD","RCSWS"};
-        if(isNormalize){
+        String[] name = new String[] { " ", "MTCSC", "MTCSC-Uni", "SCREEN", "SpeedAcc", "LsGreedy", "EWMA", "HTD",
+                "RCSWS" };
+        if (isNormalize) {
             String writefilename = "result/Two/TemHum/errorRate/separate/RMS_nor.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalRMS);
+            assist.writeCSV(writefilename, name, totalDrate, totalRMS);
             writefilename = "result/Two/TemHum/errorRate/separate/COST_nor.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalCOST);
+            assist.writeCSV(writefilename, name, totalDrate, totalCOST);
             writefilename = "result/Two/TemHum/errorRate/separate/NUM_nor.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalNUM);
+            assist.writeCSV(writefilename, name, totalDrate, totalNUM);
             writefilename = "result/Two/TemHum/errorRate/separate/TIME_nor.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalTIME);
-        }
-        else{
+            assist.writeCSV(writefilename, name, totalDrate, totalTIME);
+            writefilename = "result/Two/TemHum/errorRate/separate/F1_nor.csv";
+            assist.writeCSV(writefilename, name, totalDrate, totalF1);
+        } else {
             String writefilename = "result/Two/TemHum/errorRate/separate/RMS.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalRMS);
+            assist.writeCSV(writefilename, name, totalDrate, totalRMS);
             writefilename = "result/Two/TemHum/errorRate/separate/COST.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalCOST);
+            assist.writeCSV(writefilename, name, totalDrate, totalCOST);
             writefilename = "result/Two/TemHum/errorRate/separate/NUM.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalNUM);
+            assist.writeCSV(writefilename, name, totalDrate, totalNUM);
             writefilename = "result/Two/TemHum/errorRate/separate/TIME.csv";
-            assist.writeCSV(writefilename, name, totalDrate ,totalTIME);
+            assist.writeCSV(writefilename, name, totalDrate, totalTIME);
+            writefilename = "result/Two/TemHum/errorRate/separate/F1.csv";
+            assist.writeCSV(writefilename, name, totalDrate, totalF1);
         }
     }
 }

@@ -1,0 +1,11 @@
+{
+    "python.defaultInterpreterPath": "/mnt/data2/donghao/installed/miniconda3/envs/shotclean_env/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-11",
+            "path": "/usr/lib/jvm/java-11-openjdk-amd64",
+            "default": true
+        }
+    ]
+}

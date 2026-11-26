@@ -38,6 +38,7 @@ public class TAO_dataSize_separate {
         double[][] totalCOST = new double[10][methodNum];
         double[][] totalNUM = new double[10][methodNum];
         double[][] totalTIME = new double[10][methodNum];
+        double[][] totalF1 = new double[10][methodNum];
         // Normalization or not
         boolean isNormalize = false;
         // boolean isNormalize = true;
@@ -78,6 +79,7 @@ public class TAO_dataSize_separate {
                 
                 // MTCSC
                 MTCSC_N myn = new MTCSC_N(dirtySeries, S, T, n);
+                myn.setMethod("models/xgboost_tao.model");
                 long time1 = System.currentTimeMillis();
                 TimeSeriesN resultSeries = myn.mainScreen();
                 long time2 = System.currentTimeMillis();
@@ -88,6 +90,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][0] += cost_MyN;
                 totalNUM[i][0] += num_MyN;
                 totalTIME[i][0] = totalTIME[i][0] + time2 - time1;
+                totalF1[i][0] += assist.calcF1(resultSeries);
                 
                 // MTCSC-Uni
                 dirtySeries = assist.readDataN_size(inputFileName, ",", n, size);
@@ -101,16 +104,19 @@ public class TAO_dataSize_separate {
                 double rmsDirty_My1 = assist.RMS1(dirtySeries_1, dirtySeries_2, dirtySeries_3);
                 // my1_1
                 MTCSC_Uni my1_1 = new MTCSC_Uni(dirtySeries_1, sMax_1, sMin_1, T);
+                my1_1.setMethod("models/xgboost_tao_dim1.model");
                 long time_my1 = System.currentTimeMillis();
                 TimeSeries resultSeries_my1_1 = my1_1.mainScreen();
                 long time_my2 = System.currentTimeMillis();
                 // my1_2
                 MTCSC_Uni my1_2 = new MTCSC_Uni(dirtySeries_2, sMax_2, sMin_2, T);
+                my1_2.setMethod("models/xgboost_tao_dim2.model");
                 long time_my11 = System.currentTimeMillis();
                 TimeSeries resultSeries_my1_2 = my1_2.mainScreen();
                 long time_my22 = System.currentTimeMillis();
                 // my1_3
                 MTCSC_Uni my1_3 = new MTCSC_Uni(dirtySeries_3, sMax_3, sMin_3, T);
+                my1_3.setMethod("models/xgboost_tao_dim3.model");
                 long time_my111 = System.currentTimeMillis();
                 TimeSeries resultSeries_my1_3 = my1_3.mainScreen();
                 long time_my222 = System.currentTimeMillis();
@@ -121,6 +127,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][1] += cost_My1;
                 totalNUM[i][1] += num_My1;
                 totalTIME[i][1] = totalTIME[i][1] + time_my222-time_my111+time_my22-time_my11+time_my2-time_my1;
+                totalF1[i][1] += assist.calcF1(resultSeries_my1_1, resultSeries_my1_2, resultSeries_my1_3);
 
                 // Screen
                 dirtySeries = assist.readDataN_size(inputFileName, ",", n, size);
@@ -154,6 +161,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][2] += cost_Screen;
                 totalNUM[i][2] += num_Screen;
                 totalTIME[i][2] = totalTIME[i][2] + time8-time7+time6-time5+time4-time3;
+                totalF1[i][2] += assist.calcF1(resultSeries_1, resultSeries_2, resultSeries_3);
 
                 // LocalSpeedAcc
                 dirtySeries = assist.readDataN_size(inputFileName, ",", n, size);
@@ -187,6 +195,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][3] += cost_SpeedAcc;
                 totalNUM[i][3] += num_SpeedAcc;
                 totalTIME[i][3] = totalTIME[i][3] + time_SpeedAcc6-time_SpeedAcc5+time_SpeedAcc4-time_SpeedAcc3+time_SpeedAcc2-time_SpeedAcc1;
+                totalF1[i][3] += assist.calcF1(resultSeries_SpeedAcc_1, resultSeries_SpeedAcc_2, resultSeries_SpeedAcc_3);
 
                 // Lsgreedy
                 dirtySeries = assist.readDataN_size(inputFileName, ",", n, size);
@@ -220,6 +229,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][4] += cost_lsgreedy;
                 totalNUM[i][4] += num_lsgreedy;
                 totalTIME[i][4] = totalTIME[i][4] + time_lsgreedy2-time_lsgreedy1+time_lsgreedy6-time_lsgreedy5+time_lsgreedy4-time_lsgreedy3;
+                totalF1[i][4] += assist.calcF1(resultSeries_lsgreedy_1, resultSeries_lsgreedy_2, resultSeries_lsgreedy_3);
 
 
                 // expsmooth
@@ -254,6 +264,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][5] += cost_exp;
                 totalNUM[i][5] += num_exp;
                 totalTIME[i][5] = totalTIME[i][5] + time_exp2-time_exp1+time_exp6-time_exp5+time_exp4-time_exp3;
+                totalF1[i][5] += assist.calcF1(resultSeries_exp_1, resultSeries_exp_2, resultSeries_exp_3);
 
                 // HTD
                 dirtySeries = assist.readDataN_size(inputFileName, ",", n, size);
@@ -287,7 +298,8 @@ public class TAO_dataSize_separate {
                 totalRMS[i][6] += rms_HTD;
                 totalCOST[i][6] += cost_HTD;
                 totalNUM[i][6] += num_HTD;
-                totalTIME[i][6] = totalTIME[i][6] + time_HTD2-time_HTD1+time_HTD4-time_HTD3+time_HTD6-time_HTD5;   
+                totalTIME[i][6] = totalTIME[i][6] + time_HTD2-time_HTD1+time_HTD4-time_HTD3+time_HTD6-time_HTD5; 
+                totalF1[i][6] += assist.calcF1(resultSeries_HTD_1, resultSeries_HTD_2, resultSeries_HTD_3);  
             }
             totalDirtyRMS /= expTime;
             System.out.println("Dirty RMS error is " + totalDirtyRMS);
@@ -296,6 +308,7 @@ public class TAO_dataSize_separate {
                 totalCOST[i][j] /= expTime;
                 totalNUM[i][j] /= expTime;
                 totalTIME[i][j] /= expTime;
+                totalF1[i][j] /= expTime;
             }
         }
         String[] name = new String[]{" ", "MTCSC","MTCSC-Uni","SCREEN","SpeedAcc", "LsGreedy","EWMA","HTD"};
@@ -308,6 +321,8 @@ public class TAO_dataSize_separate {
             assist.writeCSV(writefilename, name, totalSize ,totalNUM);
             writefilename = "result/MultiDimension/"+directory+"/dataSize/separate/TIME_nor.csv";
             assist.writeCSV(writefilename, name, totalSize ,totalTIME);
+            writefilename = "result/MultiDimension/"+directory+"/dataSize/separate/F1_nor.csv";
+            assist.writeCSV(writefilename, name, totalSize ,totalF1);
         }
         else{
             String writefilename = "result/MultiDimension/"+directory+"/dataSize/separate/RMS.csv";
@@ -318,6 +333,8 @@ public class TAO_dataSize_separate {
             assist.writeCSV(writefilename, name, totalSize ,totalNUM);
             writefilename = "result/MultiDimension/"+directory+"/dataSize/separate/TIME.csv";
             assist.writeCSV(writefilename, name, totalSize ,totalTIME);
+            writefilename = "result/MultiDimension/"+directory+"/dataSize/separate/F1.csv";
+            assist.writeCSV(writefilename, name, totalSize ,totalF1);
         }
         
     }

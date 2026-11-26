@@ -12,6 +12,8 @@ public class MTCSC_Uni {
     private long T;       // the window size
     private double SMAX;  // maximum speed
     private double SMIN;  // minimum speed
+    private LinearModel predictor;
+    private String method;
 
     /**
      *
@@ -24,6 +26,27 @@ public class MTCSC_Uni {
         setT(t);
         setSMAX(sMax);
         setSMIN(sMin);
+    }
+
+    public MTCSC_Uni(TimeSeries timeseries, double sMax, double sMin, long t, String method, String path) {
+        setTimeSeries(timeseries);
+        setT(t);
+        setSMAX(sMax);
+        setSMIN(sMin);
+        setMethod(path);
+    }
+
+    public void setMethod(String path) {
+        try {
+            this.predictor = LinearModel.load(path);
+            if (this.predictor.getInputDim() != 1) {
+                throw new IllegalArgumentException(
+                        "Model inputDim " + this.predictor.getInputDim() + " does not match single dimension series");
+            }
+            this.method = this.predictor.getModelName();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to load model: " + path, e);
+        }
     }
   
     public void setTimeSeries(TimeSeries timeSeries) {
@@ -59,6 +82,7 @@ public class MTCSC_Uni {
     
         TimeSeries tempSeries = new TimeSeries();
         ArrayList<TimePoint> tempList;
+        ArrayList<TimePoint> predictWindow = new ArrayList<TimePoint>();
     
         int readIndex = 1; // the point should be read in
     
@@ -102,11 +126,21 @@ public class MTCSC_Uni {
                     if (preEnd == -1) {
                         prePoint = kp;
                     }
-                    local(tempSeries, prePoint);
+                    if (this.predictor != null && LinearModel.verify_model_name(this.method)
+                            && this.predictor.getWindowK() == predictWindow.size()) {
+                        local_predict(tempSeries, prePoint, predictWindow);
+                    } else {
+                        local(tempSeries, prePoint);
+                    }
             
                     prePoint = kp;
                     prePoint.setStatus(1);
                     preEnd = curEnd;
+                    predictWindow.add(prePoint);
+                    while (this.predictor != null && LinearModel.verify_model_name(this.method)
+                            && predictWindow.size() > this.predictor.getWindowK()) {
+                        predictWindow.remove(0);
+                    }
   
                     // remove the keyPoint
                     tempSeries.getTimeseries().remove(0);
@@ -148,6 +182,11 @@ public class MTCSC_Uni {
      * @param prePoint the former modified point
      */
     private void local(TimeSeries timeSeries, TimePoint prePoint) {
+        ArrayList<TimePoint> nullArrayList = new ArrayList<TimePoint>();
+        this.local_predict(timeSeries, prePoint, nullArrayList);
+    }
+
+    private void local_predict(TimeSeries timeSeries, TimePoint prePoint, ArrayList<TimePoint> prePoints) {
         ArrayList<TimePoint> tempList = timeSeries.getTimeseries();
       
         // get bound
@@ -284,8 +323,31 @@ public class MTCSC_Uni {
             double pre_dis = kpTime - preTime;
             double pre_next_dis = maxTime-preTime;
             double rate = pre_dis / pre_next_dis;
-            modify = (maxVal - preVal) * rate + preVal;
+            Double predictVal = null;
+            if (prePoints.size() > 0) {
+                try {
+                    predictVal = this.predict(prePoints);
+                } catch (Exception e) {
+                    throw new IllegalStateException("Failed to predict with model: " + this.method, e);
+                }
+            }
+            if (predictVal != null && predictVal >= lowerBound && predictVal <= upperBound) {
+                modify = predictVal;
+            } else {
+                modify = (maxVal - preVal) * rate + preVal;
+            }
             kp.setModify(modify);
         }
+    }
+
+    private double predict(ArrayList<TimePoint> prePoints) throws Exception {
+        if (!LinearModel.verify_model_name(this.method)) {
+            throw new IllegalStateException("Unsupported model: " + this.method);
+        }
+        ArrayList<double[]> inputs = new ArrayList<double[]>();
+        for (TimePoint timePoint : prePoints) {
+            inputs.add(new double[] {timePoint.getOrgval()});
+        }
+        return this.predictor.predict(inputs)[0];
     }
 }

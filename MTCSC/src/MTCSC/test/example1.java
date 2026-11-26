@@ -21,7 +21,7 @@ public class example1 {
         Assist assist = new Assist();
 
         String inputFileName = "example/example1.data";
-        String outputdirectory = "example/";
+        String outputdirectory = "result/example/";
         double sMax_1 = 2.2000; //1.66520m/s
         double sMin_1 = -2.2000;
         double sMax_2 = 2.2000; //1.668520m/s

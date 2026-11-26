@@ -21,6 +21,7 @@ public class MTCSC_AS {
   // private int Index = 95; // speed rate
   private double Drate = 0.025;
   private double Beta = 0.95;
+  private double adaptiveBeta = -1.0;
   private double Threshold = 1.0;
   private int SWSize = 200;
   private int Bucket = 5;

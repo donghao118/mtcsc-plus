@@ -41,6 +41,21 @@ public class TimeSeries2 {
 		this.timeseries.addAll(timeseries.getTimeseries());
 	}
 
+	public static TimeSeries2 merge(TimeSeries x, TimeSeries y) {
+		TimeSeries2 ts = new TimeSeries2();
+		if (x == null || y == null) {
+			throw new IllegalArgumentException("TimeSeries cannot be null");
+		}
+		if (x.getLength() != y.getLength() ){
+			throw new IllegalArgumentException("Cannot merge TimeSeries with different length");
+		}
+		for (int i = 0; i < x.getLength(); i++) {
+			TimePoint2 tp = TimePoint2.merge(x.get(i), y.get(i));
+			ts.addPoint(tp);
+		}
+		return ts;
+	}
+
 	/**
 	 * get the timepoints with [begin, end]
 	 * 
